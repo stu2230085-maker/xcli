@@ -1,0 +1,59 @@
+# Python / packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments & uv
+.venv/
+venv/
+ENV/
+env/
+
+# Test / coverage / type-check
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Security: NEVER commit credentials, cookies, browser profiles, or local DBs
+.env
+.env.*
+.xcli/
+browser-profile/
+*cookie*
+*cookies*
+*.cookies.json
+*session*.json
+*credentials*
+*.enc
+*.key
+*.pem
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
