@@ -54,6 +54,19 @@ class TwikitAdapterClient:
 
         return self._call(_run())
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        clean = screen_name.strip().lstrip("@")
+
+        async def _run() -> AccountInfo:
+            user = await self._client.get_user_by_screen_name(clean)
+            return AccountInfo(
+                account_id=str(user.id),
+                screen_name=str(user.screen_name),
+                display_name=str(user.name or ""),
+            )
+
+        return self._call(_run())
+
     def create_post(
         self,
         text: str,

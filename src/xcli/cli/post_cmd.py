@@ -136,10 +136,14 @@ def register_post_commands(app: typer.Typer) -> None:
     @app.command("list")
     def cmd_list(
         ctx: typer.Context,
+        user: Annotated[
+            str | None,
+            typer.Option("--user", "-u", help="特定ユーザーの投稿を取得する場合のユーザー名（@あり・なし両対応）"),
+        ] = None,
         limit: Annotated[
-            int,
-            typer.Option("--limit", "-n", min=1, max=100, help="表示する投稿件数"),
-        ] = 20,
+            int | None,
+            typer.Option("--limit", "-n", min=1, max=100, help="表示する投稿件数（既定: 自分20件 / --user指定時10件）"),
+        ] = None,
         refresh: Annotated[
             bool,
             typer.Option("--refresh", "-R", help="ローカルキャッシュTTLを無視して最新一覧をAPI取得する"),
@@ -153,21 +157,40 @@ def register_post_commands(app: typer.Typer) -> None:
             typer.Option("--json", help="PowerShell連携しやすいJSON形式で出力する"),
         ] = False,
     ) -> None:
-        """自分の投稿一覧を取得する（TTL内はSQLiteキャッシュから通信ゼロで高速表示）"""
+        """投稿一覧を取得する（--user 未指定時は自分の投稿をキャッシュ優先で表示、指定時は対象ユーザーの直近投稿を取得）"""
         app_ctx = get_app_context(ctx)
         service = PostService(app_ctx)
-        page = service.list_posts(limit=limit, refresh=refresh, cursor=cursor)
 
-        if as_json:
-            print_json(page.model_dump(mode="json"))
-            return
+        if user:
+            effective_limit = limit if limit is not None else 10
+            target_user, page = service.list_user_posts(user, limit=effective_limit, cursor=cursor)
+            if as_json:
+                data = page.model_dump(mode="json")
+                data["user"] = {
+                    "account_id": target_user.account_id,
+                    "screen_name": target_user.screen_name,
+                    "display_name": target_user.display_name,
+                }
+                print_json(data)
+                return
+            title = (
+                f"@{target_user.screen_name} ({target_user.display_name}) の投稿一覧 "
+                f"({len(page.posts)}件) - [cyan]Live API[/cyan]"
+            )
+        else:
+            effective_limit = limit if limit is not None else 20
+            page = service.list_posts(limit=effective_limit, refresh=refresh, cursor=cursor)
+            if as_json:
+                print_json(page.model_dump(mode="json"))
+                return
+            source_badge = (
+                "[green]SQLite Cache (通信なし)[/green]"
+                if page.from_cache
+                else "[cyan]Live API (キャッシュ更新済)[/cyan]"
+            )
+            title = f"投稿一覧 ({len(page.posts)}件) - {source_badge}"
 
-        source_badge = (
-            "[green]SQLite Cache (通信なし)[/green]"
-            if page.from_cache
-            else "[cyan]Live API (キャッシュ更新済)[/cyan]"
-        )
-        table = Table(title=f"投稿一覧 ({len(page.posts)}件) - {source_badge}")
+        table = Table(title=title)
         table.add_column("Post ID", style="cyan", no_wrap=True)
         table.add_column("投稿日時 (UTC)", style="dim", no_wrap=True)
         table.add_column("本文", overflow="fold")

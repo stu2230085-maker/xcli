@@ -22,6 +22,10 @@ class XClientProtocol(Protocol):
         """現在のCookieで認証状態を検証し、自分のアカウント情報を返す"""
         ...
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        """指定スクリーンネーム（@なし）のユーザー情報を取得する"""
+        ...
+
     def create_post(
         self,
         text: str,

@@ -134,6 +134,7 @@ def test_prompt_injection_modes_draft_only_vs_read_only_vs_full(tmp_path: Path) 
     # 1) read-only: 書込ツールが非公開かつ直接呼び出しでも拒否されること
     ro_reg = McpToolRegistry(app_dir=tmp_path, mode="read-only")
     ro_names = {t["name"] for t in ro_reg.list_tools()}
+    assert "x_list_user_posts" in ro_names
     assert "x_create_post" not in ro_names
     assert "x_save_draft" not in ro_names
     ro_res = ro_reg.call_tool("x_create_post", {"text": "injected spam"})

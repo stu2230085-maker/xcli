@@ -39,20 +39,24 @@ class StubGuardedClient:
     def delete_post(self, post_id: str) -> bool:
         return True
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        clean = screen_name.lstrip("@")
+        return AccountInfo(account_id="999", screen_name=clean, display_name=f"User {clean}")
+
     def get_user_posts(self, user_id: str, *, limit: int = 20, cursor: str | None = None) -> TimelinePage:
         self.list_calls += 1
-        return TimelinePage(
-            posts=[
-                Post(
-                    post_id="7770001",
-                    account_id=user_id,
-                    screen_name="power_user",
-                    content="Cached timeline post",
-                    created_at=datetime(2026, 12, 14, 0, 0, tzinfo=UTC),
-                    metrics=PostMetrics(impression_count=100, like_count=10),
-                )
-            ]
-        )
+        posts = [
+            Post(
+                post_id=f"777000{i + 1}",
+                account_id=user_id,
+                screen_name="power_user" if user_id == "42" else "target_user",
+                content=f"Cached timeline post {i + 1}" if i > 0 else "Cached timeline post",
+                created_at=datetime(2026, 12, 14, 0, i, tzinfo=UTC),
+                metrics=PostMetrics(impression_count=100, like_count=10),
+            )
+            for i in range(min(limit, 15))
+        ]
+        return TimelinePage(posts=posts[:1] if user_id == "42" else posts[:limit])
 
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         m = PostMetrics(impression_count=250, like_count=self.detail_likes, retweet_count=3)
@@ -161,3 +165,18 @@ def test_cli_offline_commands_and_json_output(tmp_path: Path) -> None:
 
     res_rm = runner.invoke(app, [*base_args, "draft", "rm", draft_id, "--yes"])
     assert res_rm.exit_code == 0
+
+
+def test_list_user_posts_by_screen_name(tmp_path: Path) -> None:
+    ctx = _setup_authenticated_context(tmp_path)
+    stub = StubGuardedClient()
+
+    with patch.object(ctx, "build_guarded_client", return_value=stub):
+        service = PostService(ctx)
+        target, page = service.list_user_posts("@other_dev", limit=10)
+        assert target.account_id == "999"
+        assert target.screen_name == "other_dev"
+        assert len(page.posts) == 10
+        assert not page.from_cache
+        # 他ユーザーの投稿は自分のローカルDBキャッシュには保存されないこと
+        assert ctx.posts.list_posts("42", limit=20) == []

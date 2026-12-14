@@ -87,6 +87,30 @@ class McpToolRegistry:
                 "annotations": {"readOnlyHint": True},
             },
             {
+                "name": "x_list_user_posts",
+                "description": (
+                    "指定したXユーザー（@ユーザー名）の直近投稿を取得します（既定: 直近10件、最大20件）。"
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "screen_name": {
+                            "type": "string",
+                            "description": "取得対象のXユーザー名（@あり・なし両対応。例: 'elonmusk' や '@elonmusk'）",
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "取得件数 (1〜20, 既定: 10)",
+                            "minimum": 1,
+                            "maximum": 20,
+                            "default": 10,
+                        },
+                    },
+                    "required": ["screen_name"],
+                },
+                "annotations": {"readOnlyHint": True},
+            },
+            {
                 "name": "x_get_post_stats",
                 "description": (
                     "投稿のインプレッション・いいね・リポスト・ブックマーク数と、"
@@ -297,6 +321,31 @@ class McpToolRegistry:
             page = PostService(ctx).list_posts(limit=limit, refresh=refresh)
             return {
                 "from_cache": page.from_cache,
+                "count": len(page.posts),
+                "posts": [
+                    {
+                        "post_id": p.post_id,
+                        "url": p.url,
+                        "content": p.content,
+                        "created_at": p.created_at.isoformat(),
+                        "metrics": p.metrics.model_dump(mode="json"),
+                    }
+                    for p in page.posts
+                ],
+            }
+
+        if name == "x_list_user_posts":
+            screen_name = str(args.get("screen_name") or "").strip().lstrip("@")
+            if not screen_name:
+                raise XCliError("screen_name は必須です。")
+            limit = max(1, min(int(args.get("limit", 10)), 20))
+            target_user, page = PostService(ctx).list_user_posts(screen_name, limit=limit)
+            return {
+                "user": {
+                    "account_id": target_user.account_id,
+                    "screen_name": target_user.screen_name,
+                    "display_name": target_user.display_name,
+                },
                 "count": len(page.posts),
                 "posts": [
                     {

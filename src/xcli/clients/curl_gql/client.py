@@ -81,6 +81,23 @@ class CurlCffiGraphQLClient:
         info.user_agent = self._user_agent
         return info
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        clean = screen_name.strip().lstrip("@")
+        if not clean:
+            raise XNotFoundError("ユーザー名 (screen_name) を指定してください。")
+        data = self._gql_get(
+            "UserByScreenName",
+            variables={"screen_name": clean, "withSafetyModeUserFields": True},
+        )
+        user_res = data.get("data", {}).get("user", {})
+        result = user_res.get("result") if isinstance(user_res, dict) else None
+        if not isinstance(result, dict) or not result:
+            raise XNotFoundError(f"ユーザー @{clean} が見つかりません。")
+        if result.get("__typename") == "UserUnavailable":
+            reason = result.get("reason") or "利用不可"
+            raise XNotFoundError(f"ユーザー @{clean} は取得できません ({reason})。")
+        return parse_account_from_user_result(user_res)
+
     def create_post(
         self,
         text: str,

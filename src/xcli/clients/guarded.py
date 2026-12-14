@@ -33,6 +33,12 @@ class GuardedXClient:
             bypass_guard=bypass_guard,
         )
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        return self._execute(
+            lambda: self._inner.get_user_by_screen_name(screen_name),
+            is_write=False,
+        )
+
     def create_post(
         self,
         text: str,

@@ -50,6 +50,21 @@ class PlaywrightBackendClient:
         )
         return parse_account_from_user_result(data.get("data", {}).get("user", {}))
 
+    def get_user_by_screen_name(self, screen_name: str) -> AccountInfo:
+        clean = screen_name.strip().lstrip("@")
+        if not clean:
+            raise XNotFoundError("ユーザー名 (screen_name) を指定してください。")
+        data = self._browser_gql_request(
+            "GET",
+            "UserByScreenName",
+            variables={"screen_name": clean, "withSafetyModeUserFields": True},
+        )
+        user_res = data.get("data", {}).get("user", {})
+        result = user_res.get("result") if isinstance(user_res, dict) else None
+        if not isinstance(result, dict) or not result:
+            raise XNotFoundError(f"ユーザー @{clean} が見つかりません。")
+        return parse_account_from_user_result(user_res)
+
     def create_post(
         self,
         text: str,

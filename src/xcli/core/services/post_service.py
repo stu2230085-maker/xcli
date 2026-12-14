@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from xcli.core.exceptions import XCliError
 from xcli.core.services.auth_service import AuthService
 from xcli.core.services.context import AppContext
+from xcli.models.auth import AccountInfo
 from xcli.models.post import Post, PostMetricsDiff, TimelinePage
 
 
@@ -71,6 +73,36 @@ class PostService:
         self.ctx.posts.upsert_many(page.posts, record_snapshot=True)
         page.from_cache = False
         return page
+
+    def list_user_posts(
+        self,
+        screen_name: str,
+        *,
+        limit: int = 10,
+        cursor: str | None = None,
+    ) -> tuple[AccountInfo, TimelinePage]:
+        """指定ユーザー（@screen_name）の直近投稿を取得する（他ユーザー投稿はローカルDBへは保存しない）"""
+        clean = screen_name.strip().lstrip("@")
+        if not clean:
+            raise XCliError("ユーザー名 (screen_name) を指定してください。")
+        capped_limit = max(1, min(limit, 40))
+
+        account, creds = self.auth.require_active_session()
+        client = self.ctx.build_guarded_client(account.account_id, creds)
+
+        if clean.lower() == account.screen_name.lower():
+            target_user = account
+        else:
+            target_user = client.get_user_by_screen_name(clean)
+
+        page = client.get_user_posts(target_user.account_id, limit=capped_limit, cursor=cursor)
+        for p in page.posts:
+            if not p.account_id:
+                p.account_id = target_user.account_id
+            if not p.screen_name:
+                p.screen_name = target_user.screen_name
+        page.from_cache = False
+        return target_user, page
 
     def get_post_stats(
         self,
