@@ -4,6 +4,7 @@
 
 - コア設計書: [docs/architecture.md](docs/architecture.md)
 - Web版 Gemini MCP / OAuth 2.1 統合設計書: [docs/mcp_architecture.md](docs/mcp_architecture.md)
+- セキュリティ設計・緊急失効手順: [SECURITY.md](SECURITY.md)
 - **AIエージェントへの導入委譲ガイド**: [FOR_AI.md](FOR_AI.md)（Claude Code / Antigravity 等にそのまま読ませてセットアップを任せられます）
 
 ---
@@ -133,5 +134,5 @@ xcli mcp revoke
 
 ## ライセンス・謝辞
 
-- MIT License
+- [MIT License](LICENSE) (`Copyright (c) 2026 stu2230085-maker`)
 - OAuth 2.1 プロキシ・HTTP/1.1 フレーミング・Windows 非表示常駐の設計および一部実装は [`kuraneko1/gemini-desktop-commander-mcp`](https://github.com/kuraneko1/gemini-desktop-commander-mcp) (MIT License) を参考にしています（詳細は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
