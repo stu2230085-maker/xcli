@@ -10,6 +10,7 @@ import typer
 from xcli import __version__
 from xcli.cli.auth_cmd import auth_app
 from xcli.cli.draft_cmd import draft_app
+from xcli.cli.mcp_cmd import mcp_app
 from xcli.cli.post_cmd import register_post_commands
 from xcli.cli.state import CliOptions, console
 
@@ -52,4 +53,5 @@ def main_callback(
 
 app.add_typer(auth_app, name="auth")
 app.add_typer(draft_app, name="draft")
+app.add_typer(mcp_app, name="mcp")
 register_post_commands(app)

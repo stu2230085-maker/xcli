@@ -56,6 +56,36 @@ class ClientConfig(BaseModel):
     default_user_agent: str = DEFAULT_CHROME_UA
 
 
+McpMode = Literal["read-only", "draft-only", "full"]
+
+DEFAULT_TRUSTED_REDIRECT_HOSTS = [
+    "oauth-redirect.googleusercontent.com",
+    "gemini.google.com",
+]
+
+
+class McpConfig(BaseModel):
+    """Web版Gemini等向け 単一プロセス OAuth 2.1 + MCP Streamable HTTP サーバー設定"""
+
+    listen_host: str = "127.0.0.1"
+    listen_port: int = Field(default=8020, ge=1, le=65535)
+    public_url: str | None = None
+    mode: McpMode = "draft-only"
+    allow_delete: bool = False
+    access_ttl_sec: int = Field(default=30 * 86400, ge=60)
+    refresh_ttl_sec: int = Field(default=0, ge=0)  # 0 = 無期限
+    refresh_rotate: bool = False
+    owner_cookie_ttl_sec: int = Field(default=30 * 86400, ge=60)
+    trusted_redirect_hosts: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_TRUSTED_REDIRECT_HOSTS)
+    )
+    auth_fail_window_sec: int = Field(default=300, ge=10)
+    auth_fail_max: int = Field(default=5, ge=1)
+    dcr_window_sec: int = Field(default=3600, ge=10)
+    dcr_max_per_window: int = Field(default=30, ge=1)
+    dcr_max_clients: int = Field(default=200, ge=1)
+
+
 class AppConfig(BaseModel):
     """~/.xcli/config.toml 全体スキーマ（機密情報は一切含めない）"""
 
@@ -64,6 +94,7 @@ class AppConfig(BaseModel):
     auth: AuthConfig = Field(default_factory=AuthConfig)
     safety: SafetyConfig = Field(default_factory=SafetyConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
+    mcp: McpConfig = Field(default_factory=McpConfig)
 
 
 def get_app_dir() -> Path:
@@ -97,6 +128,15 @@ def get_browser_profile_dir(app_dir: Path | None = None) -> Path:
 
 def get_gql_cache_path(app_dir: Path | None = None) -> Path:
     return (app_dir or get_app_dir()) / "gql_endpoints.json"
+
+
+def get_mcp_dir(app_dir: Path | None = None) -> Path:
+    mcp_dir = (app_dir or get_app_dir()) / "mcp"
+    mcp_dir.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        with contextlib.suppress(OSError):
+            os.chmod(mcp_dir, stat.S_IRWXU)  # 0700
+    return mcp_dir
 
 
 def load_config(app_dir: Path | None = None) -> AppConfig:
