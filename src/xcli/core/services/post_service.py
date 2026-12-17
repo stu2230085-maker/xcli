@@ -104,6 +104,20 @@ class PostService:
         page.from_cache = False
         return target_user, page
 
+    def list_bookmarks(
+        self,
+        *,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> TimelinePage:
+        """ログイン中アカウントのブックマーク一覧を取得する（他ユーザーの投稿を含むためローカルDBへは保存しない）"""
+        capped_limit = max(1, min(limit, 40))
+        account, creds = self.auth.require_active_session()
+        client = self.ctx.build_guarded_client(account.account_id, creds)
+        page = client.get_bookmarks(limit=capped_limit, cursor=cursor)
+        page.from_cache = False
+        return page
+
     def get_post_stats(
         self,
         post_id: str,

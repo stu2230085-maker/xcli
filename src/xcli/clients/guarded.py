@@ -75,6 +75,17 @@ class GuardedXClient:
             is_write=False,
         )
 
+    def get_bookmarks(
+        self,
+        *,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> TimelinePage:
+        return self._execute(
+            lambda: self._inner.get_bookmarks(limit=limit, cursor=cursor),
+            is_write=False,
+        )
+
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         return self._execute(
             lambda: self._inner.get_post_detail(post_id),

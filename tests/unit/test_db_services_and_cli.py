@@ -58,6 +58,21 @@ class StubGuardedClient:
         ]
         return TimelinePage(posts=posts[:1] if user_id == "42" else posts[:limit])
 
+    def get_bookmarks(self, *, limit: int = 20, cursor: str | None = None) -> TimelinePage:
+        self.list_calls += 1
+        posts = [
+            Post(
+                post_id=f"888000{i + 1}",
+                account_id="999",
+                screen_name="bookmarked_author",
+                content=f"Bookmarked post {i + 1}",
+                created_at=datetime(2026, 12, 17, 0, i, tzinfo=UTC),
+                metrics=PostMetrics(impression_count=500, like_count=42),
+            )
+            for i in range(min(limit, 10))
+        ]
+        return TimelinePage(posts=posts[:limit], next_cursor="next_bm_cur")
+
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         m = PostMetrics(impression_count=250, like_count=self.detail_likes, retweet_count=3)
         p = Post(
@@ -179,4 +194,19 @@ def test_list_user_posts_by_screen_name(tmp_path: Path) -> None:
         assert len(page.posts) == 10
         assert not page.from_cache
         # 他ユーザーの投稿は自分のローカルDBキャッシュには保存されないこと
+        assert ctx.posts.list_posts("42", limit=20) == []
+
+
+def test_list_bookmarks(tmp_path: Path) -> None:
+    ctx = _setup_authenticated_context(tmp_path)
+    stub = StubGuardedClient()
+
+    with patch.object(ctx, "build_guarded_client", return_value=stub):
+        service = PostService(ctx)
+        page = service.list_bookmarks(limit=5)
+        assert len(page.posts) == 5
+        assert page.posts[0].screen_name == "bookmarked_author"
+        assert page.next_cursor == "next_bm_cur"
+        assert not page.from_cache
+        # ブックマークは自分のローカルDBキャッシュには保存されないこと
         assert ctx.posts.list_posts("42", limit=20) == []

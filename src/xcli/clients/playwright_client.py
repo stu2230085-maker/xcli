@@ -123,6 +123,23 @@ class PlaywrightBackendClient:
         page.posts = page.posts[:limit]
         return page
 
+    def get_bookmarks(
+        self,
+        *,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> TimelinePage:
+        variables: dict[str, Any] = {
+            "count": max(1, min(limit, 40)),
+            "includePromotedContent": False,
+        }
+        if cursor:
+            variables["cursor"] = cursor
+        data = self._browser_gql_request("GET", "Bookmarks", variables=variables)
+        page = parse_timeline_response(data)
+        page.posts = page.posts[:limit]
+        return page
+
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         data = self._browser_gql_request(
             "GET",

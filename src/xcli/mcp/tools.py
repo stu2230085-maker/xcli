@@ -111,6 +111,29 @@ class McpToolRegistry:
                 "annotations": {"readOnlyHint": True},
             },
             {
+                "name": "x_list_bookmarks",
+                "description": (
+                    "自分のXアカウントでブックマークしている投稿一覧を取得します（既定: 直近20件、最大40件）。"
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "limit": {
+                            "type": "integer",
+                            "description": "取得件数 (1〜40, 既定: 20)",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "default": 20,
+                        },
+                        "cursor": {
+                            "type": "string",
+                            "description": "次ページ取得用のページネーションカーソル（任意）",
+                        },
+                    },
+                },
+                "annotations": {"readOnlyHint": True},
+            },
+            {
                 "name": "x_get_post_stats",
                 "description": (
                     "投稿のインプレッション・いいね・リポスト・ブックマーク数と、"
@@ -350,6 +373,26 @@ class McpToolRegistry:
                 "posts": [
                     {
                         "post_id": p.post_id,
+                        "url": p.url,
+                        "content": p.content,
+                        "created_at": p.created_at.isoformat(),
+                        "metrics": p.metrics.model_dump(mode="json"),
+                    }
+                    for p in page.posts
+                ],
+            }
+
+        if name == "x_list_bookmarks":
+            limit = max(1, min(int(args.get("limit", 20)), 40))
+            cursor = str(args["cursor"]).strip() if args.get("cursor") else None
+            page = PostService(ctx).list_bookmarks(limit=limit, cursor=cursor)
+            return {
+                "count": len(page.posts),
+                "next_cursor": page.next_cursor,
+                "posts": [
+                    {
+                        "post_id": p.post_id,
+                        "screen_name": p.screen_name,
                         "url": p.url,
                         "content": p.content,
                         "created_at": p.created_at.isoformat(),

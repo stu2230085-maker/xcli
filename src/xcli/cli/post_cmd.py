@@ -215,6 +215,59 @@ def register_post_commands(app: typer.Typer) -> None:
         if page.next_cursor:
             console.print(f"[dim]次ページカーソル: --cursor \"{page.next_cursor}\"[/dim]")
 
+    @app.command("bookmarks")
+    def cmd_bookmarks(
+        ctx: typer.Context,
+        limit: Annotated[
+            int,
+            typer.Option("--limit", "-n", min=1, max=40, help="表示するブックマーク件数"),
+        ] = 20,
+        cursor: Annotated[
+            str | None,
+            typer.Option("--cursor", help="次ページ取得用のページネーションカーソル"),
+        ] = None,
+        as_json: Annotated[
+            bool,
+            typer.Option("--json", help="PowerShell連携しやすいJSON形式で出力する"),
+        ] = False,
+    ) -> None:
+        """ログイン中アカウントのブックマーク一覧を取得する"""
+        app_ctx = get_app_context(ctx)
+        service = PostService(app_ctx)
+        page = service.list_bookmarks(limit=limit, cursor=cursor)
+
+        if as_json:
+            print_json(page.model_dump(mode="json"))
+            return
+
+        table = Table(title=f"ブックマーク一覧 ({len(page.posts)}件) - [cyan]Live API[/cyan]")
+        table.add_column("Post ID", style="cyan", no_wrap=True)
+        table.add_column("投稿者", style="magenta", no_wrap=True)
+        table.add_column("投稿日時 (UTC)", style="dim", no_wrap=True)
+        table.add_column("本文", overflow="fold")
+        table.add_column("Views", justify="right")
+        table.add_column("Likes", justify="right")
+        table.add_column("RP", justify="right")
+
+        for p in page.posts:
+            snippet = p.content.replace("\n", " ")
+            if len(snippet) > 60:
+                snippet = snippet[:57] + "..."
+            author = f"@{p.screen_name}" if p.screen_name else p.account_id
+            table.add_row(
+                p.post_id,
+                author,
+                p.created_at.strftime("%Y-%m-%d %H:%M"),
+                snippet,
+                str(p.metrics.impression_count),
+                str(p.metrics.like_count),
+                str(p.metrics.retweet_count),
+            )
+
+        console.print(table)
+        if page.next_cursor:
+            console.print(f"[dim]次ページカーソル: --cursor \"{page.next_cursor}\"[/dim]")
+
     @app.command("stats")
     def cmd_stats(
         ctx: typer.Context,

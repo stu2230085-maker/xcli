@@ -145,7 +145,7 @@ class McpProtocolDispatcher:
                 },
                 "instructions": (
                     f"xcli MCP server running in '{self.tools.mode}' mode. "
-                    "Use x_list_posts / x_list_user_posts / x_get_post_stats to inspect X posts, and "
+                    "Use x_list_posts / x_list_user_posts / x_list_bookmarks / x_get_post_stats to inspect X posts, and "
                     "x_create_post / x_save_draft to draft or publish posts."
                 ),
             }

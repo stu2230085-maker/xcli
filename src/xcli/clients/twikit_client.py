@@ -117,6 +117,20 @@ class TwikitAdapterClient:
 
         return self._call(_run())
 
+    def get_bookmarks(
+        self,
+        *,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> TimelinePage:
+        async def _run() -> TimelinePage:
+            res = await self._client.get_bookmarks(count=limit, cursor=cursor)
+            posts = [self._convert_tweet(t) for t in list(res)[:limit]]
+            next_cur = getattr(res, "next_cursor", None)
+            return TimelinePage(posts=posts, next_cursor=str(next_cur) if next_cur else None)
+
+        return self._call(_run())
+
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         async def _run() -> tuple[Post, PostMetrics]:
             tw = await self._client.get_tweet_by_id(post_id)

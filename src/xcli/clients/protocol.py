@@ -51,6 +51,15 @@ class XClientProtocol(Protocol):
         """指定ユーザーの投稿一覧を取得する"""
         ...
 
+    def get_bookmarks(
+        self,
+        *,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> TimelinePage:
+        """ログイン中アカウントのブックマーク一覧を取得する"""
+        ...
+
     def get_post_detail(self, post_id: str) -> tuple[Post, PostMetrics]:
         """単一投稿の詳細と最新エンゲージメント数値（インプレッション含む）を取得する"""
         ...

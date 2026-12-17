@@ -69,6 +69,7 @@ xcli post --file .\post.txt --media .\image.png --reply-to 1899999999999999999
 xcli list --limit 10
 xcli list --refresh
 xcli list --user elonmusk --limit 10
+xcli bookmarks --limit 10
 xcli list --json | ConvertFrom-Json
 
 # エンゲージメント確認（インプレッション・いいね等と前回計測時からの +増分 を表示）

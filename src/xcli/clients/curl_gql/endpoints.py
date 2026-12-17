@@ -24,6 +24,7 @@ DEFAULT_QUERY_IDS: dict[str, str] = {
     "CreateTweet": "xT36w0XM3A8jDynpkram2A",
     "DeleteTweet": "VaenaVgh5q5ih7kvyVjgtg",
     "UserTweets": "E3opETHurmVJflFsUBVuUQ",
+    "Bookmarks": "fjf5b5Lu82lYMSBRhppK2g",
     "TweetResultByRestId": "zAz9764BcLZOJ0JU2wrd1A",
     "TweetDetail": "_8aYOgEDz35BrBcBal1-_w",
 }
