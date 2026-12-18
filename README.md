@@ -1,6 +1,6 @@
 # xcli
 
-公式API不要・ブラウザCookie認証（`auth_token`, `ct0`）でX（旧Twitter）の投稿・下書き・エンゲージメント計測を安全に管理でき、**Web版 Gemini 等から単一プロセス（OAuth 2.1 + Streamable HTTP）で MCP 接続できる** Windows / PowerShell 対応CLIツールです。
+公式API不要・ブラウザCookie認証（`auth_token`, `ct0`）でX（旧Twitter）の投稿・下書き・エンゲージメント計測を安全に管理でき、**Web版 aiツール 等から単一プロセス（OAuth 2.1 + Streamable HTTP）で MCP 接続できる** Windows / PowerShell 対応CLIツールです。
 
 - コア設計書: [docs/architecture.md](docs/architecture.md)
 - Web版 Gemini MCP / OAuth 2.1 統合設計書: [docs/mcp_architecture.md](docs/mcp_architecture.md)
